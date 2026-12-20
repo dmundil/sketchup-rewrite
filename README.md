@@ -18,8 +18,7 @@ Offene Punkte, bevor das Grundgerüst entsteht:
 
 - Toolchain, Installation und Dateiendung
 - Anbindung an Grafik (OpenGL/Vulkan/WebGPU) und Fenstersysteme, etwa per FFI
-- Lizenz des Projekts
 
 ## Lizenz
 
-Noch nicht festgelegt.
+[MIT](LICENSE)
