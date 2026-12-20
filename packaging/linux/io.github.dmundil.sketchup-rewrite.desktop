@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=skizze
+GenericName=3D Modeler
+GenericName[de]=3D-Modellierer
+Comment=Model buildings and objects in 3D with push and pull
+Comment[de]=Gebäude und Gegenstände in 3D mit Drücken und Ziehen entwerfen
+Exec=skizze-gui %f
+Icon=io.github.dmundil.sketchup-rewrite
+Terminal=false
+Categories=Graphics;3DGraphics;Engineering;
+Keywords=3D;CAD;model;house;sketch;push;pull;
+Keywords[de]=3D;CAD;Modell;Haus;Skizze;Drücken;Ziehen;
+MimeType=model/obj;
+StartupNotify=true
+StartupWMClass=io.github.dmundil.sketchup-rewrite

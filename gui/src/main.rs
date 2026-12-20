@@ -40,7 +40,9 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1280.0, 800.0])
-            .with_title("skizze"),
+            .with_title("skizze")
+            // Muss zum Namen der Desktop-Datei passen, damit Wayland und X11 das Icon finden.
+            .with_app_id("io.github.dmundil.sketchup-rewrite"),
         ..Default::default()
     };
     eframe::run_native("skizze", options, Box::new(|_| Ok(Box::new(app))))

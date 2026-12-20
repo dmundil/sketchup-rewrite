@@ -34,7 +34,19 @@ Unter [Releases](https://github.com/dmundil/sketchup-rewrite/releases) liegen fe
 |---|---|---|
 | Windows | `skizze-…-windows-x86_64.zip` | Entpacken, `skizze-gui.exe` doppelklicken |
 | macOS (Intel und Apple Silicon) | `skizze-…-macos-universal.zip` | Entpacken, `skizze.app` mit Rechtsklick → Öffnen starten |
-| Linux | `skizze-…-linux-x86_64.tar.gz` | Entpacken, `./skizze-gui` |
+| Linux (empfohlen) | `skizze-…-linux-x86_64.flatpak` | Doppelklick öffnet das Software-Center, dort „Installieren“. Danach steht skizze im Startmenü. |
+| Linux (ohne Flatpak) | `skizze-…-linux-x86_64.tar.gz` | Entpacken, `./skizze-gui` |
+
+**Flatpak:** Linux Mint, Fedora und viele andere Distributionen können Flatpaks ab Werk installieren.
+Unter Ubuntu muss Flatpak erst eingerichtet werden ([Anleitung](https://flathub.org/setup/Ubuntu)).
+Im Terminal geht es auch so:
+
+```sh
+flatpak install --user skizze-0.1.0-linux-x86_64.flatpak
+```
+
+Die Datei holt sich die nötige Laufzeitumgebung von Flathub. Neue Versionen kommen nicht von
+selbst: Für ein Update die neue `.flatpak`-Datei herunterladen und genauso installieren.
 
 **Signatur und Herkunft:** Jede Datei hat eine Herkunftsbescheinigung von GitHub über
 [Sigstore](https://www.sigstore.dev/). Sie belegt, dass die Datei aus diesem Repo von GitHub Actions

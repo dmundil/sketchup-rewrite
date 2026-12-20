@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Ein Haus in Isometrie: Grundkörper mit Satteldach, darüber ein Drücken/Ziehen-Pfeil -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d6fd6"/>
+      <stop offset="1" stop-color="#2a54b0"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="url(#bg)"/>
+  <g stroke="#1e1e1e" stroke-width="2.5" stroke-linejoin="round">
+    <!-- linke Wand -->
+    <path d="M28 70 L58 85 L58 109 L28 94 Z" fill="#c9c2b2"/>
+    <!-- rechte Wand mit Giebel -->
+    <path d="M58 85 L94 67 L94 91 L58 109 Z" fill="#f5f0e4"/>
+    <path d="M58 85 L76 52 L94 67 Z" fill="#ece5d4"/>
+    <!-- Dachfläche -->
+    <path d="M28 70 L46 37 L76 52 L58 85 Z" fill="#d9573b"/>
+    <!-- Tür -->
+    <path d="M71 94 L80 89.5 L80 102 L71 106.5 Z" fill="#8a6a4a" stroke-width="2"/>
+  </g>
+  <!-- Pfeil nach oben (Drücken/Ziehen) -->
+  <g fill="#ffb347" stroke="#1e1e1e" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M92 16 L106 32 L98 32 L98 48 L86 48 L86 32 L78 32 Z"/>
+  </g>
+</svg>

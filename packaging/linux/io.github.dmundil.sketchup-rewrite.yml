@@ -1,0 +1,50 @@
+# Flatpak-Manifest für den eigenen Build, der an jedes GitHub-Release gehängt wird
+# (siehe .github/workflows/release.yml).
+#
+# Nicht für Flathub verwenden: Flathub verlangt ein Manifest ohne KI-Anteil und baut
+# ohne Netzzugang. Dieses Manifest ist KI-generiert und lädt die Crates beim Bauen.
+#
+# Lokal bauen und starten:
+#   flatpak install flathub org.flatpak.Builder
+#   flatpak run org.flatpak.Builder --user --install --force-clean \
+#     --install-deps-from=flathub build-dir packaging/linux/io.github.dmundil.sketchup-rewrite.yml
+#   flatpak run io.github.dmundil.sketchup-rewrite
+id: io.github.dmundil.sketchup-rewrite
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: skizze-gui
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Die Oberfläche öffnet und speichert Dateien über eingetippte Pfade, nicht über
+  # den Dateiauswahl-Dialog des Systems. Ohne Zugriff aufs Home-Verzeichnis ginge das nicht.
+  - --filesystem=home
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+modules:
+  - name: skizze
+    buildsystem: simple
+    build-options:
+      env:
+        CARGO_HOME: /run/build/skizze/cargo
+      # Cargo lädt die Abhängigkeiten aus Cargo.lock beim Bauen herunter.
+      build-args:
+        - --share=network
+    build-commands:
+      - cargo build --release --locked -p skizze -p skizze-gui
+      - install -Dm755 target/release/skizze-gui -t ${FLATPAK_DEST}/bin
+      - install -Dm755 target/release/skizze -t ${FLATPAK_DEST}/bin
+      - install -Dm644 packaging/linux/${FLATPAK_ID}.desktop -t ${FLATPAK_DEST}/share/applications
+      - install -Dm644 packaging/linux/${FLATPAK_ID}.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
+      - install -Dm644 packaging/linux/${FLATPAK_ID}.svg -t ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps
+      - install -Dm644 LICENSE -t ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - target
