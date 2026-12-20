@@ -4,7 +4,7 @@
 //! verdeckte Kanten unter näheren Flächen verschwinden.
 
 use crate::camera::{Camera, ScreenPoint};
-use crate::math::Vec3;
+use crate::math::{Vec3, ring};
 use crate::model::Model;
 
 enum Item {
@@ -147,17 +147,9 @@ fn closed_around(model: &Model, f: usize) -> bool {
         Some(face) => face,
         None => return false,
     };
-    for l in face.loops() {
-        let n = l.len();
-        let mut i = 0;
-        while i < n {
-            if model.faces_on_edge(l[i], l[(i + 1) % n]).len() < 2 {
-                return false;
-            }
-            i += 1;
-        }
-    }
-    true
+    face.loops()
+        .into_iter()
+        .all(|l| ring(l).all(|(a, b)| model.faces_on_edge(a, b).len() >= 2))
 }
 
 fn axis_length(model: &Model) -> f64 {
@@ -168,7 +160,7 @@ fn axis_length(model: &Model) -> f64 {
 }
 
 fn channel(v: f64) -> u8 {
-    v.max(0.0).min(255.0) as u8
+    v.clamp(0.0, 255.0) as u8
 }
 
 fn write_item(svg: &mut String, item: &Item) {

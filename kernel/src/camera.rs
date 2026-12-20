@@ -57,7 +57,7 @@ impl Camera {
     /// Orbit: um das Ziel kreisen.
     pub fn orbit(&mut self, yaw: f64, pitch: f64) {
         self.yaw = (self.yaw + yaw) % 360.0;
-        self.pitch = (self.pitch + pitch).max(-89.0).min(89.0);
+        self.pitch = (self.pitch + pitch).clamp(-89.0, 89.0);
     }
 
     /// Schwenken: Kamera und Ziel parallel zur Bildebene verschieben.

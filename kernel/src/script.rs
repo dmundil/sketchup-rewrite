@@ -5,7 +5,7 @@
 //! Aufrufer über `Files`, damit der Kern frei von Ein- und Ausgabe bleibt.
 
 use crate::camera::Camera;
-use crate::math::Vec3;
+use crate::math::{Vec3, ring};
 use crate::model::{FaceId, Model};
 use crate::obj::{export_obj, import_obj};
 use crate::render::render_svg;
@@ -108,10 +108,11 @@ impl Session {
         if result.is_ok() && args.at < args.words.len() {
             return Err(format!("{}: zu viele Angaben", command));
         }
-        if result.is_err() && changes_model(command) {
-            if let Some(previous) = self.history.pop() {
-                self.model = previous;
-            }
+        if result.is_err()
+            && changes_model(command)
+            && let Some(previous) = self.history.pop()
+        {
+            self.model = previous;
         }
         result
     }
@@ -369,10 +370,10 @@ impl Session {
         } else {
             return Err(format!("unbekannte Auswahl: {}", word));
         };
-        if let Selection::Face(f) = s {
-            if self.model.face(f).is_none() {
-                return Err(format!("Fläche #{} gibt es nicht", f));
-            }
+        if let Selection::Face(f) = s
+            && self.model.face(f).is_none()
+        {
+            return Err(format!("Fläche #{} gibt es nicht", f));
         }
         Ok(s)
     }
@@ -396,43 +397,38 @@ impl Session {
             Selection::All => source.face_ids(),
             Selection::Edge(_) => Vec::new(),
         };
-        let mut map: Vec<Option<usize>> = Vec::new();
-        map.resize(source.vertices.len(), None);
+        let mut map: Vec<Option<usize>> = vec![None; source.vertices.len()];
         let mut fresh = Vec::new();
         for f in faces {
             if let Some(face) = source.face(f) {
-                let mut copy = face.clone();
-                copy.outer = self.copy_loop(&face.outer, &mut map, &mut fresh);
-                let mut holes = Vec::new();
-                for h in &face.holes {
-                    holes.push(self.copy_loop(h, &mut map, &mut fresh));
-                }
-                copy.holes = holes;
-                let id = self.model.raw_face(copy.outer.clone());
-                if let Some(Some(made)) = self.model.faces.get_mut(id) {
-                    made.holes = copy.holes;
-                }
-                for h in &self.model.face(id).map(|f| f.holes.clone()).unwrap_or_default() {
-                    let n = h.len();
-                    let mut i = 0;
-                    while i < n {
-                        self.model.raw_edge(h[i], h[(i + 1) % n]);
-                        i += 1;
+                let outer = self.copy_loop(&face.outer, &mut map, &mut fresh);
+                let holes: Vec<Vec<usize>> = face
+                    .holes
+                    .iter()
+                    .map(|h| self.copy_loop(h, &mut map, &mut fresh))
+                    .collect();
+                for h in &holes {
+                    for (a, b) in ring(h) {
+                        self.model.raw_edge(a, b);
                     }
+                }
+                let id = self.model.raw_face(outer);
+                if let Some(Some(made)) = self.model.faces.get_mut(id) {
+                    made.holes = holes;
                 }
                 self.last_face = Some(id);
             }
         }
-        if let Selection::Edge(e) = s {
-            if let Some(edge) = source.edge(*e) {
-                let l = self.copy_loop(&[edge.a, edge.b], &mut map, &mut fresh);
-                self.model.raw_edge(l[0], l[1]);
-            }
+        if let Selection::Edge(e) = s
+            && let Some(edge) = source.edge(*e)
+        {
+            let l = self.copy_loop(&[edge.a, edge.b], &mut map, &mut fresh);
+            self.model.raw_edge(l[0], l[1]);
         }
         fresh
     }
 
-    fn copy_loop(&mut self, l: &[usize], map: &mut Vec<Option<usize>>, fresh: &mut Vec<usize>) -> Vec<usize> {
+    fn copy_loop(&mut self, l: &[usize], map: &mut [Option<usize>], fresh: &mut Vec<usize>) -> Vec<usize> {
         let mut out = Vec::new();
         for v in l {
             let id = match map[*v] {
@@ -517,10 +513,7 @@ fn starts_number(text: &str) -> bool {
 }
 
 fn made_message(faces: &[FaceId]) -> Option<String> {
-    match faces.last() {
-        Some(f) => Some(format!("Fläche #{}", f)),
-        None => None,
-    }
+    faces.last().map(|f| format!("Fläche #{}", f))
 }
 
 /// Rundet für Meldungen auf sechs Nachkommastellen und lässt Nullen weg.

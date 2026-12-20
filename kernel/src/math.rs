@@ -90,18 +90,19 @@ impl Neg for Vec3 {
     }
 }
 
+/// Aufeinanderfolgende Paare einer geschlossenen Schleife: (0,1), (1,2), …, (n-1,0).
+pub fn ring<T: Copy>(items: &[T]) -> impl Iterator<Item = (T, T)> + '_ {
+    let n = items.len();
+    (0..n).map(move |i| (items[i], items[(i + 1) % n]))
+}
+
 /// Normale eines Polygons nach Newell; robust auch für nicht konvexe Polygone.
 pub fn newell_normal(points: &[Vec3]) -> Vec3 {
     let mut n = Vec3::ZERO;
-    let count = points.len();
-    let mut i = 0;
-    while i < count {
-        let a = points[i];
-        let b = points[(i + 1) % count];
+    for (a, b) in ring(points) {
         n.x += (a.y - b.y) * (a.z + b.z);
         n.y += (a.z - b.z) * (a.x + b.x);
         n.z += (a.x - b.x) * (a.y + b.y);
-        i += 1;
     }
     n.normalized()
 }

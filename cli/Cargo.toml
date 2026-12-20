@@ -1,0 +1,11 @@
+[package]
+name = "skizze"
+description = "3D-Modellieren mit Drücken/Ziehen auf der Kommandozeile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+kernel = { path = "../kernel" }

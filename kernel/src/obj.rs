@@ -7,15 +7,12 @@ use crate::model::{Model, VertexId};
 /// eine Brücke zu einer einzigen Schleife verbunden.
 pub fn export_obj(model: &Model) -> String {
     let used = model.used_vertices();
-    let mut index = Vec::new();
-    index.resize(model.vertices.len(), 0usize);
+    let mut index = vec![0; model.vertices.len()];
     let mut out = String::from("# Exportiert von skizze\n");
-    let mut n = 1;
-    for v in &used {
+    for (n, v) in used.iter().enumerate() {
         let p = model.vertices[*v];
         out.push_str(&format!("v {} {} {}\n", p.x, p.y, p.z));
-        index[*v] = n;
-        n += 1;
+        index[*v] = n + 1;
     }
     for f in model.face_ids() {
         let face = match model.face(f) {
@@ -33,10 +30,10 @@ pub fn export_obj(model: &Model) -> String {
         out.push('\n');
     }
     for e in model.edge_ids() {
-        if let Some(edge) = model.edge(e) {
-            if model.faces_on_edge(edge.a, edge.b).is_empty() {
-                out.push_str(&format!("l {} {}\n", index[edge.a], index[edge.b]));
-            }
+        if let Some(edge) = model.edge(e)
+            && model.faces_on_edge(edge.a, edge.b).is_empty()
+        {
+            out.push_str(&format!("l {} {}\n", index[edge.a], index[edge.b]));
         }
     }
     out
@@ -45,19 +42,13 @@ pub fn export_obj(model: &Model) -> String {
 /// Verbindet Rand und Loch an ihren nächsten Punkten zu einer Schleife.
 fn bridge(model: &Model, outer: &[VertexId], hole: &[VertexId]) -> Vec<VertexId> {
     let (mut bi, mut bj, mut best) = (0, 0, f64::MAX);
-    let mut i = 0;
-    while i < outer.len() {
-        let mut j = 0;
-        while j < hole.len() {
-            let d = model.vertices[outer[i]].distance(model.vertices[hole[j]]);
+    for (i, &o) in outer.iter().enumerate() {
+        for (j, &h) in hole.iter().enumerate() {
+            let d = model.vertices[o].distance(model.vertices[h]);
             if d < best {
-                best = d;
-                bi = i;
-                bj = j;
+                (bi, bj, best) = (i, j, d);
             }
-            j += 1;
         }
-        i += 1;
     }
     let mut l: Vec<VertexId> = outer[..=bi].to_vec();
     for v in &hole[bj..] {
@@ -90,13 +81,10 @@ pub fn import_obj(text: &str, model: &mut Model) -> Result<usize, String> {
                     return Err(format!("Zeile {}: v braucht drei Zahlen", number));
                 }
                 let mut c = [0.0; 3];
-                let mut k = 0;
-                while k < 3 {
-                    c[k] = match words[k + 1].parse::<f64>() {
-                        Ok(x) => x,
-                        Err(_) => return Err(format!("Zeile {}: keine Zahl: {}", number, words[k + 1])),
-                    };
-                    k += 1;
+                for (k, slot) in c.iter_mut().enumerate() {
+                    *slot = words[k + 1]
+                        .parse::<f64>()
+                        .map_err(|_| format!("Zeile {}: keine Zahl: {}", number, words[k + 1]))?;
                 }
                 points.push(Vec3::new(c[0], c[1], c[2]));
                 ids.push(None);
@@ -131,10 +119,8 @@ pub fn import_obj(text: &str, model: &mut Model) -> Result<usize, String> {
                     model.raw_face(l);
                     faces += 1;
                 } else {
-                    let mut i = 0;
-                    while i + 1 < l.len() {
-                        model.raw_edge(l[i], l[i + 1]);
-                        i += 1;
+                    for pair in l.windows(2) {
+                        model.raw_edge(pair[0], pair[1]);
                     }
                 }
             }

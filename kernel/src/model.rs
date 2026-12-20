@@ -4,7 +4,7 @@
 //! Richtung der Normalen, die sich aus der Reihenfolge ergibt (rechte Hand).
 //! Kanten und Flächen behalten ihre Nummer, auch wenn andere gelöscht werden.
 
-use crate::math::{EPS, Vec3, coplanar, newell_normal};
+use crate::math::{EPS, Vec3, coplanar, newell_normal, ring};
 
 pub type VertexId = usize;
 pub type EdgeId = usize;
@@ -73,14 +73,7 @@ impl Face {
     }
 
     fn position(&self, v: VertexId) -> Option<usize> {
-        let mut i = 0;
-        while i < self.outer.len() {
-            if self.outer[i] == v {
-                return Some(i);
-            }
-            i += 1;
-        }
-        None
+        self.outer.iter().position(|&w| w == v)
     }
 }
 
@@ -126,27 +119,11 @@ impl Model {
     }
 
     pub fn edge_ids(&self) -> Vec<EdgeId> {
-        let mut ids = Vec::new();
-        let mut i = 0;
-        while i < self.edges.len() {
-            if self.edges[i].is_some() {
-                ids.push(i);
-            }
-            i += 1;
-        }
-        ids
+        live_ids(&self.edges)
     }
 
     pub fn face_ids(&self) -> Vec<FaceId> {
-        let mut ids = Vec::new();
-        let mut i = 0;
-        while i < self.faces.len() {
-            if self.faces[i].is_some() {
-                ids.push(i);
-            }
-            i += 1;
-        }
-        ids
+        live_ids(&self.faces)
     }
 
     pub fn edge_count(&self) -> usize {
@@ -158,16 +135,7 @@ impl Model {
     }
 
     pub fn edge_between(&self, p: VertexId, q: VertexId) -> Option<EdgeId> {
-        let mut i = 0;
-        while i < self.edges.len() {
-            if let Some(e) = self.edges[i] {
-                if e.joins(p, q) {
-                    return Some(i);
-                }
-            }
-            i += 1;
-        }
-        None
+        self.edges.iter().position(|e| e.is_some_and(|e| e.joins(p, q)))
     }
 
     pub fn face_points(&self, f: FaceId) -> Vec<Vec3> {
@@ -219,10 +187,10 @@ impl Model {
     pub fn faces_on_edge(&self, p: VertexId, q: VertexId) -> Vec<FaceId> {
         let mut found = Vec::new();
         for f in self.face_ids() {
-            if let Some(face) = self.face(f) {
-                if face.has_edge(p, q) {
-                    found.push(f);
-                }
+            if let Some(face) = self.face(f)
+                && face.has_edge(p, q)
+            {
+                found.push(f);
             }
         }
         found
@@ -234,10 +202,8 @@ impl Model {
         for face in self.faces.iter().flatten() {
             for l in face.loops() {
                 let points = self.loop_points(l);
-                let mut i = 1;
-                while i + 1 < points.len() {
-                    total += points[0].dot(points[i].cross(points[i + 1])) / 6.0;
-                    i += 1;
+                for pair in points.windows(2).skip(1) {
+                    total += points[0].dot(pair[0].cross(pair[1])) / 6.0;
                 }
             }
         }
@@ -262,9 +228,7 @@ impl Model {
 
     /// Punkte, die zu einer Kante oder Fläche gehören.
     pub fn used_vertices(&self) -> Vec<VertexId> {
-        let mut used = Vec::new();
-        let mut mark = Vec::new();
-        mark.resize(self.vertices.len(), false);
+        let mut mark = vec![false; self.vertices.len()];
         for e in self.edge_ids() {
             if let Some(edge) = self.edge(e) {
                 mark[edge.a] = true;
@@ -278,14 +242,7 @@ impl Model {
                 }
             }
         }
-        let mut i = 0;
-        while i < mark.len() {
-            if mark[i] {
-                used.push(i);
-            }
-            i += 1;
-        }
-        used
+        mark.iter().enumerate().filter(|(_, m)| **m).map(|(i, _)| i).collect()
     }
 
     /// Die Fläche, auf der der Punkt liegt, wie bei einem Klick auf die Fläche.
@@ -306,10 +263,7 @@ impl Model {
                 }
             }
         }
-        match best {
-            Some((f, _)) => Some(f),
-            None => None,
-        }
+        best.map(|(f, _)| f)
     }
 
     /// Liegt `p` (in der Ebene der Fläche) im Rand, aber in keinem Loch?
@@ -334,12 +288,9 @@ impl Model {
     /// Ein Punkt; liegt er auf einem vorhandenen Punkt, rastet er dort ein.
     /// Liegt er mitten auf einer Kante, wird die Kante dort geteilt.
     pub fn vertex(&mut self, p: Vec3) -> VertexId {
-        let mut i = 0;
-        while i < self.vertices.len() {
-            if self.vertices[i].near(p, self.tolerance) && self.is_used(i) {
-                return i;
-            }
-            i += 1;
+        if let Some(i) = (0..self.vertices.len()).find(|&i| self.vertices[i].near(p, self.tolerance) && self.is_used(i))
+        {
+            return i;
         }
         let id = self.vertices.len();
         self.vertices.push(p);
@@ -372,10 +323,7 @@ impl Model {
                 }
             }
         }
-        match best {
-            Some((e, _)) => Some(e),
-            None => None,
-        }
+        best.map(|(e, _)| e)
     }
 
     /// Eine Kante, auf deren Innerem der Punkt liegt.
@@ -410,15 +358,11 @@ impl Model {
         };
         self.edges[e] = Some(Edge { a: edge.a, b: v });
         self.edges.push(Some(Edge { a: v, b: edge.b }));
-        let mut f = 0;
-        while f < self.faces.len() {
-            if let Some(face) = &mut self.faces[f] {
-                insert_between(&mut face.outer, edge.a, edge.b, v);
-                for h in &mut face.holes {
-                    insert_between(h, edge.a, edge.b, v);
-                }
+        for face in self.faces.iter_mut().flatten() {
+            insert_between(&mut face.outer, edge.a, edge.b, v);
+            for h in &mut face.holes {
+                insert_between(h, edge.a, edge.b, v);
             }
-            f += 1;
         }
     }
 
@@ -436,14 +380,15 @@ impl Model {
 
     /// Fügt eine Fläche ein. Fehlende Kanten werden ergänzt.
     pub fn raw_face(&mut self, outer: Vec<VertexId>) -> FaceId {
-        let n = outer.len();
-        let mut i = 0;
-        while i < n {
-            self.raw_edge(outer[i], outer[(i + 1) % n]);
-            i += 1;
-        }
+        self.raw_loop_edges(&outer);
         self.faces.push(Some(Face::new(outer)));
         self.faces.len() - 1
+    }
+
+    fn raw_loop_edges(&mut self, l: &[VertexId]) {
+        for (a, b) in ring(l) {
+            self.raw_edge(a, b);
+        }
     }
 
     fn has_face_with(&self, loop_: &[VertexId]) -> bool {
@@ -479,12 +424,8 @@ impl Model {
     /// Zeichnet einen Linienzug durch alle Punkte.
     pub fn draw_polyline(&mut self, points: &[Vec3]) -> Vec<FaceId> {
         let mut made = Vec::new();
-        let mut i = 0;
-        while i + 1 < points.len() {
-            for f in self.draw_line(points[i], points[i + 1]) {
-                made.push(f);
-            }
-            i += 1;
+        for pair in points.windows(2) {
+            made.extend(self.draw_line(pair[0], pair[1]));
         }
         made
     }
@@ -535,10 +476,8 @@ impl Model {
     /// noch keine Fläche, wird sie zur Fläche.
     fn close_loop(&mut self, a: VertexId, b: VertexId) -> Option<FaceId> {
         let count = self.vertices.len();
-        let mut previous: Vec<Option<VertexId>> = Vec::new();
-        previous.resize(count, None);
-        let mut seen = Vec::new();
-        seen.resize(count, false);
+        let mut previous: Vec<Option<VertexId>> = vec![None; count];
+        let mut seen = vec![false; count];
         let mut queue = vec![b];
         seen[b] = true;
         let mut head = 0;
@@ -639,17 +578,16 @@ impl Model {
         let helper = if n.z.abs() < 0.9 { Vec3::Z } else { Vec3::X };
         let u = n.cross(helper).normalized() * radius;
         let start = center + u;
-        let mut points = Vec::new();
-        let mut i = 0;
-        while i <= segments {
-            let degrees = 360.0 * (i % segments) as f64 / segments as f64;
-            points.push(if i % segments == 0 {
-                start
-            } else {
-                start.rotated(center, n, degrees)
-            });
-            i += 1;
-        }
+        let mut points: Vec<Vec3> = (0..segments)
+            .map(|i| {
+                if i == 0 {
+                    start
+                } else {
+                    start.rotated(center, n, 360.0 * i as f64 / segments as f64)
+                }
+            })
+            .collect();
+        points.push(start);
         self.draw_polyline(&points).last().copied()
     }
 
@@ -667,17 +605,10 @@ impl Model {
         if distance.abs() < EPS {
             return Ok(f);
         }
-        let mut free = true;
-        for l in face.loops() {
-            let n = l.len();
-            let mut i = 0;
-            while i < n {
-                if self.faces_on_edge(l[i], l[(i + 1) % n]).len() > 1 {
-                    free = false;
-                }
-                i += 1;
-            }
-        }
+        let free = face
+            .loops()
+            .into_iter()
+            .all(|l| ring(l).all(|(a, b)| self.faces_on_edge(a, b).len() <= 1));
         let mut distance = distance;
         if free && distance < 0.0 {
             // Eine freie Fläche nach hinten ziehen: der Körper liegt hinter ihr.
@@ -703,11 +634,9 @@ impl Model {
                 top.push(self.vertices.len() - 1);
             }
             let n = l.len();
-            let mut i = 0;
-            while i < n {
+            for i in 0..n {
                 let j = (i + 1) % n;
                 self.raw_face(vec![l[i], l[j], top[j], top[i]]);
-                i += 1;
             }
             if first {
                 moved.outer = top;
@@ -717,12 +646,7 @@ impl Model {
             }
         }
         for l in moved.loops() {
-            let n = l.len();
-            let mut i = 0;
-            while i < n {
-                self.raw_edge(l[i], l[(i + 1) % n]);
-                i += 1;
-            }
+            self.raw_loop_edges(l);
         }
         self.faces.push(Some(moved));
         Ok(self.faces.len() - 1)
@@ -798,31 +722,24 @@ impl Model {
 }
 
 fn loop_has_edge(l: &[VertexId], p: VertexId, q: VertexId) -> bool {
-    let n = l.len();
-    let mut i = 0;
-    while i < n {
-        let a = l[i];
-        let b = l[(i + 1) % n];
-        if (a == p && b == q) || (a == q && b == p) {
-            return true;
-        }
-        i += 1;
-    }
-    false
+    ring(l).any(|(a, b)| (a == p && b == q) || (a == q && b == p))
+}
+
+/// Die Nummern der Einträge, die noch leben (nicht gelöscht sind).
+fn live_ids<T>(items: &[Option<T>]) -> Vec<usize> {
+    items
+        .iter()
+        .enumerate()
+        .filter(|(_, x)| x.is_some())
+        .map(|(i, _)| i)
+        .collect()
 }
 
 /// Fügt `v` in jede Schleife ein, in der a und b benachbart sind.
 fn insert_between(l: &mut Vec<VertexId>, a: VertexId, b: VertexId, v: VertexId) {
-    let n = l.len();
-    let mut i = 0;
-    while i < n {
-        let p = l[i];
-        let q = l[(i + 1) % n];
-        if (p == a && q == b) || (p == b && q == a) {
-            l.insert(i + 1, v);
-            return;
-        }
-        i += 1;
+    let found = ring(l).position(|(p, q)| (p == a && q == b) || (p == b && q == a));
+    if let Some(i) = found {
+        l.insert(i + 1, v);
     }
 }
 
@@ -849,13 +766,7 @@ fn unique(ids: &[VertexId]) -> Vec<VertexId> {
 
 /// Flächeninhalt einer Schleife mit Vorzeichen bezüglich der Normalen `n`.
 pub fn signed_area(points: &[Vec3], n: Vec3) -> f64 {
-    let mut sum = Vec3::ZERO;
-    let count = points.len();
-    let mut i = 0;
-    while i < count {
-        sum = sum + points[i].cross(points[(i + 1) % count]);
-        i += 1;
-    }
+    let sum = ring(points).fold(Vec3::ZERO, |sum, (a, b)| sum + a.cross(b));
     sum.dot(n) * 0.5
 }
 
@@ -871,11 +782,7 @@ pub fn point_in_polygon(p: Vec3, points: &[Vec3], normal: Vec3) -> bool {
     let px = coord(p, ax);
     let py = coord(p, ay);
     let mut inside = false;
-    let n = points.len();
-    let mut i = 0;
-    while i < n {
-        let a = points[i];
-        let b = points[(i + 1) % n];
+    for (a, b) in ring(points) {
         let (x1, y1, x2, y2) = (coord(a, ax), coord(a, ay), coord(b, ax), coord(b, ay));
         if (y1 > py) != (y2 > py) {
             let x = x1 + (py - y1) * (x2 - x1) / (y2 - y1);
@@ -883,7 +790,6 @@ pub fn point_in_polygon(p: Vec3, points: &[Vec3], normal: Vec3) -> bool {
                 inside = !inside;
             }
         }
-        i += 1;
     }
     inside
 }
@@ -895,7 +801,7 @@ pub fn segment_distance(p: Vec3, a: Vec3, b: Vec3) -> f64 {
     if len2 < EPS {
         return p.distance(a);
     }
-    let t = ((p - a).dot(ab) / len2).max(0.0).min(1.0);
+    let t = ((p - a).dot(ab) / len2).clamp(0.0, 1.0);
     p.distance(a + ab * t)
 }
 

@@ -1,15 +1,9 @@
-# Nur zum schnellen Testen mit Cargo. Der eigentliche Build läuft mit Rattle
-# über Bazel (siehe README). Die Quelltexte sind dieselben.
-[package]
-name = "kernel"
+[workspace]
+members = ["kernel", "cli"]
+resolver = "3"
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88"
 license = "MIT"
-publish = false
-
-[lib]
-path = "kernel/src/lib.rs"
-
-[[bin]]
-name = "skizze"
-path = "cli/src/main.rs"

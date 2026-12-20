@@ -1,8 +1,0 @@
-load("@rattle//bazel:rules.bzl", "rattle_library")
-
-# Der Geometrie-Kern. Wurzel: src/lib.rs (Rust-Dialekt von Rattle).
-rattle_library(
-    name = "kernel",
-    visibility = ["//visibility:public"],
-    deps = ["@rattle//library/std"],
-)
