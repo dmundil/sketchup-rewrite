@@ -3,7 +3,7 @@
 Eine Open-Source-Alternative zu SketchUp, geschrieben in Rust.
 Das Programm heißt `skizze`.
 
-![Beispielhaus, gerendert von skizze](examples/haus.svg)
+![Die Oberfläche von skizze mit dem Beispielhaus](docs/oberflaeche.png)
 
 ## Was es kann
 
@@ -31,10 +31,34 @@ Flächen lassen sich wie per Klick auswählen: `at x y z` wählt die Fläche unt
 Voraussetzung ist eine aktuelle Rust-Toolchain (Rust 1.88 oder neuer, wegen Edition 2024 und `let`-Ketten).
 
 ```sh
-cargo run --release -- examples/haus.skz   # Skript ausführen: schreibt haus.svg und haus.obj
-cargo run --release                        # interaktiv, Befehle zeilenweise eintippen
-cargo test                                 # 29 Tests
+cargo run --release -p skizze-gui                       # Oberfläche mit Maus-Werkzeugen
+cargo run --release -p skizze-gui -- examples/haus.skz  # mit dem Beispielhaus
+cargo run --release -p skizze -- examples/haus.skz      # Kommandozeile: schreibt haus.svg und haus.obj
+cargo test                                              # alle Tests
 ```
+
+Unter Linux braucht die Oberfläche `libxkbcommon-x11` (Paket `libxkbcommon-x11-0`) oder Wayland.
+
+### Bedienung mit der Maus
+
+| Taste | Werkzeug | So geht's |
+|---|---|---|
+| Leertaste | Auswahl | Fläche oder Kante anklicken, Umschalt fügt hinzu, Entf löscht |
+| L | Linie | Punkte anklicken; geschlossene Schleifen werden Flächen |
+| R | Rechteck | Zwei Ecken anklicken, auf dem Boden oder auf einer Fläche |
+| C | Kreis | Mittelpunkt, dann Radius |
+| P | Drücken/Ziehen | Fläche anklicken, Maus bewegen, klicken |
+| M | Verschieben | Punkt, Kante, Fläche oder Auswahl greifen und ablegen |
+| E | Radiergummi | Kante oder Fläche anklicken |
+| T | Maßband | Zwei Punkte anklicken |
+| O / H | Orbit / Schwenken | Ziehen; außerdem mittlere Maustaste (mit Umschalt: schwenken) und Mausrad zum Zoomen |
+| Z | Alles zeigen | |
+
+Der Zeiger rastet an Endpunkten, Mittelpunkten, Kanten und Flächen ein und folgt den Achsen
+(rot, grün, blau), wenn man in ihre Richtung zeigt. Während einer Operation kann man einfach eine
+Zahl tippen und Enter drücken, um ein exaktes Maß zu setzen, z. B. `2,5` für die Höhe beim
+Drücken/Ziehen oder `4;3` für ein Rechteck. Esc bricht ab, Strg+Z macht rückgängig. Über
+Ansicht → Befehlszeile lassen sich auch Skriptbefehle eintippen.
 
 Ein Skript ist zugleich das Speicherformat eines Modells. [`examples/haus.skz`](examples/haus.skz)
 baut das Haus oben in 15 Zeilen:
@@ -59,14 +83,19 @@ pushpull last -0.3        # Tür in die Wand drücken
 | `kernel/src/render.rs` | SVG-Renderer (Maleralgorithmus, Vorder- und Rückseitenfarbe) |
 | `kernel/src/obj.rs` | OBJ-Export und -Import |
 | `kernel/src/script.rs` | Befehlssprache mit Rückgängig; Dateizugriff nur über das `Files`-Trait |
-| `cli/` | Das Programm `skizze` |
+| `kernel/src/pick.rs` | Einrasten und Auswählen mit der Maus |
+| `kernel/src/triangulate.rs` | Zerlegt Flächen mit Löchern in Dreiecke |
+| `cli/` | Kommandozeilenprogramm `skizze` |
+| `gui/src/tools.rs` | Die Maus-Werkzeuge, ohne Fensterbibliothek testbar |
+| `gui/src/main.rs` | Fenster, Menüs und Zeichnen mit [egui](https://github.com/emilk/egui) |
 
-Der Kern macht selbst keine Ein- und Ausgabe. So lässt er sich ohne Dateisystem testen
-und später unverändert hinter eine grafische Oberfläche hängen.
+Der Kern macht selbst keine Ein- und Ausgabe. So nutzen Kommandozeile und Oberfläche
+denselben Kern, und er lässt sich ohne Dateisystem testen.
 
 ## Nächste Schritte
 
-- Eine grafische Oberfläche mit Maus-Werkzeugen und Echtzeit-3D-Ansicht
+- Darstellung über die Grafikkarte mit Tiefenpuffer statt Maleralgorithmus
+- Werkzeuge Drehen und Skalieren mit der Maus, Datei-Dialoge des Systems
 - Koplanare Nachbarflächen nach Drücken/Ziehen verschmelzen
 - Gruppen und Komponenten, Bemaßung, Material und Farben
 - Ein eigenes Dateiformat neben den Skripten
