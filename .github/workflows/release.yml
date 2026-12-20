@@ -93,8 +93,36 @@ jobs:
             dist/*.zip
           if-no-files-found: error
 
+  # Flatpak für Linux: Doppelklick auf die .flatpak-Datei installiert skizze über das
+  # Software-Center. Die Laufzeitumgebung kommt dabei automatisch von Flathub.
+  flatpak:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_REF_TYPE" = tag ] || version="0.0.0-dev"
+          echo "BUNDLE=skizze-$version-linux-x86_64.flatpak" >> "$GITHUB_ENV"
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: packaging/linux/io.github.dmundil.sketchup-rewrite.yml
+          bundle: ${{ env.BUNDLE }}
+          upload-artifact: false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak
+          path: ${{ env.BUNDLE }}
+          if-no-files-found: error
+
   release:
-    needs: build
+    needs: [build, flatpak]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -119,6 +147,7 @@ jobs:
           subject-path: |
             dist/*.tar.gz
             dist/*.zip
+            dist/*.flatpak
 
       - name: Release veröffentlichen
         if: github.ref_type == 'tag'
@@ -133,5 +162,5 @@ jobs:
             gh release create "$GITHUB_REF_NAME" dist/* \
               --repo "$GITHUB_REPOSITORY" \
               --title "skizze $GITHUB_REF_NAME" \
-              --notes "Fertige Programme für Linux, macOS (Intel und Apple Silicon) und Windows. Installation und Prüfen der Signatur: siehe README, Abschnitt „Fertige Programme“."
+              --notes "Fertige Programme für Linux (auch als Flatpak), macOS (Intel und Apple Silicon) und Windows. Installation und Prüfen der Signatur: siehe README, Abschnitt „Fertige Programme“."
           fi
