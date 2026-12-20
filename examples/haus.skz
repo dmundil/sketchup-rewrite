@@ -1,0 +1,25 @@
+# Ein kleines Haus: Grundriss, Wände hochziehen, Satteldach, Tür und Fenster.
+# Ausführen:  skizze examples/haus.skz
+
+rect 0 0 8 6              # Grundfläche 8 × 6
+pushpull last 3           # auf 3 hochziehen
+line 0 3 3 8 3 3          # Firstlinie teilt die Dachfläche
+move edge at 4 3 3 0 0 2  # First anheben: Satteldach
+
+# Tür: Rechteck auf der Vorderwand (y = 0) und 0,3 hineindrücken
+rect3 3.4 0 0  1.2 0 0  0 0 2.1
+pushpull last -0.3
+
+# Fenster auf der rechten Wand (x = 8)
+rect3 8 1.5 1.2  0 1.2 0  0 0 1
+pushpull last -0.2
+
+# Ein Schornstein auf dem Dach
+rect 5.6 4 0.6 0.6 4.2
+pushpull last 1.2
+
+info
+view iso
+orbit 0 -8
+render haus.svg 1024 768
+export haus.obj

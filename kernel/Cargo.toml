@@ -1,0 +1,8 @@
+[package]
+name = "kernel"
+description = "Geometrie-Kern von skizze: Modell, Werkzeuge, Kamera, Renderer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
