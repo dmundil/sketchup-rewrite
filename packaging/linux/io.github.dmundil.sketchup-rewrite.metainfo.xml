@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.dmundil.sketchup-rewrite</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>skizze</name>
+  <summary>Model buildings and objects in 3D</summary>
+  <summary xml:lang="de">Gebäude und Gegenstände in 3D entwerfen</summary>
+
+  <developer id="io.github.dmundil">
+    <name>Dominik Mundil</name>
+  </developer>
+
+  <description>
+    <p>
+      skizze is a simple 3D modeler for houses, furniture and other objects. You draw
+      lines, rectangles and circles, and pull a face up into a solid body.
+    </p>
+    <p xml:lang="de">
+      skizze ist ein einfacher 3D-Modellierer für Häuser, Möbel und andere Gegenstände.
+      Man zeichnet Linien, Rechtecke und Kreise und zieht eine Fläche zu einem Körper hoch.
+    </p>
+    <p>Features:</p>
+    <p xml:lang="de">Das kann skizze:</p>
+    <ul>
+      <li>Lines, rectangles, circles and polygons that snap to existing points</li>
+      <li xml:lang="de">Linien, Rechtecke, Kreise und Vielecke, die an vorhandenen Punkten einrasten</li>
+      <li>Push/pull faces into solids, pockets and extensions</li>
+      <li xml:lang="de">Flächen zu Körpern, Taschen und Anbauten drücken und ziehen</li>
+      <li>Move, copy, rotate and scale; neighboring geometry follows along</li>
+      <li xml:lang="de">Verschieben, Kopieren, Drehen und Skalieren, angrenzende Geometrie geht mit</li>
+      <li>Tape measure for distances, areas and volumes</li>
+      <li xml:lang="de">Maßband für Abstände, Flächen und Volumen</li>
+      <li>Unlimited undo, OBJ import and export, SVG pictures</li>
+      <li xml:lang="de">Beliebig viele Schritte rückgängig, OBJ-Import und -Export, SVG-Bilder</li>
+    </ul>
+    <p>The user interface is currently only available in German.</p>
+    <p xml:lang="de">Die Oberfläche gibt es derzeit nur auf Deutsch.</p>
+  </description>
+
+  <launchable type="desktop-id">io.github.dmundil.sketchup-rewrite.desktop</launchable>
+  <provides>
+    <binary>skizze-gui</binary>
+    <binary>skizze</binary>
+  </provides>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>A house modeled with skizze</caption>
+      <caption xml:lang="de">Ein mit skizze entworfenes Haus</caption>
+      <image>https://raw.githubusercontent.com/dmundil/sketchup-rewrite/main/docs/oberflaeche.png</image>
+    </screenshot>
+  </screenshots>
+
+  <url type="homepage">https://github.com/dmundil/sketchup-rewrite</url>
+  <url type="bugtracker">https://github.com/dmundil/sketchup-rewrite/issues</url>
+  <url type="vcs-browser">https://github.com/dmundil/sketchup-rewrite</url>
+
+  <categories>
+    <category>Graphics</category>
+    <category>3DGraphics</category>
+  </categories>
+
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#a8c1f0</color>
+    <color type="primary" scheme_preference="dark">#1f3f86</color>
+  </branding>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-20">
+      <description>
+        <p>First release with the graphical user interface and the basic modeling tools.</p>
+        <p xml:lang="de">Erste Version mit grafischer Oberfläche und den Grundwerkzeugen.</p>
+      </description>
+    </release>
+  </releases>
+</component>
