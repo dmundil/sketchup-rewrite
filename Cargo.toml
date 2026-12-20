@@ -1,0 +1,15 @@
+# Nur zum schnellen Testen mit Cargo. Der eigentliche Build läuft mit Rattle
+# über Bazel (siehe README). Die Quelltexte sind dieselben.
+[package]
+name = "kernel"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+path = "kernel/src/lib.rs"
+
+[[bin]]
+name = "skizze"
+path = "cli/src/main.rs"

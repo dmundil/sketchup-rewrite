@@ -1,0 +1,6 @@
+/target
+/bazel-*
+/MODULE.bazel.lock
+/user.bazelrc
+*.obj
+/haus.svg

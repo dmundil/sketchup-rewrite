@@ -1,0 +1,10 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+# Das Kommandozeilenprogramm. Wurzel: src/main.rs.
+rattle_binary(
+    name = "skizze",
+    deps = [
+        "//kernel",
+        "@rattle//library/std",
+    ],
+)

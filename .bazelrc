@@ -1,0 +1,2 @@
+# Eigene Einstellungen, etwa der Pfad zu Rattle, gehören in user.bazelrc.
+try-import %workspace%/user.bazelrc
