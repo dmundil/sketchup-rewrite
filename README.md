@@ -26,6 +26,30 @@ Der Kern bildet die Grundwerkzeuge eines Modellierers mit Drücken/Ziehen nach:
 Flächen lassen sich wie per Klick auswählen: `at x y z` wählt die Fläche unter einem Punkt,
 `last` die zuletzt erzeugte, `#N` eine Nummer. `help` listet alle Befehle.
 
+## Fertige Programme
+
+Unter [Releases](https://github.com/dmundil/sketchup-rewrite/releases) liegen fertige Programme:
+
+| System | Datei | Start |
+|---|---|---|
+| Windows | `skizze-…-windows-x86_64.zip` | Entpacken, `skizze-gui.exe` doppelklicken |
+| macOS (Intel und Apple Silicon) | `skizze-…-macos-universal.zip` | Entpacken, `skizze.app` mit Rechtsklick → Öffnen starten |
+| Linux | `skizze-…-linux-x86_64.tar.gz` | Entpacken, `./skizze-gui` |
+
+**Signatur und Herkunft:** Jede Datei hat eine Herkunftsbescheinigung von GitHub über
+[Sigstore](https://www.sigstore.dev/). Sie belegt, dass die Datei aus diesem Repo von GitHub Actions
+gebaut wurde ([GitHub-Doku](https://docs.github.com/de/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)):
+
+```sh
+gh attestation verify skizze-0.1.0-macos-universal.zip --repo dmundil/sketchup-rewrite
+```
+
+Dazu gibt es `SHA256SUMS.txt` mit Prüfsummen. Die macOS-App ist nur ad-hoc signiert, Windows-Dateien
+sind nicht mit einem Zertifikat signiert. Deshalb warnen macOS (Gatekeeper) und Windows (SmartScreen)
+beim ersten Start. Unter macOS hilft Rechtsklick → Öffnen oder
+`xattr -dr com.apple.quarantine skizze.app`, unter Windows „Weitere Informationen“ → „Trotzdem
+ausführen“. Eine Signatur ohne Warnung braucht eine Apple Developer ID bzw. ein Code-Signing-Zertifikat.
+
 ## Ausprobieren
 
 Voraussetzung ist eine aktuelle Rust-Toolchain (Rust 1.88 oder neuer, wegen Edition 2024 und `let`-Ketten).

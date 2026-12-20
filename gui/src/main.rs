@@ -1,3 +1,5 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 //! `skizze-gui`: 3D-Modellieren mit der Maus.
 //!
 //!     skizze-gui                # leeres Modell
