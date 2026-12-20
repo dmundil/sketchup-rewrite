@@ -1,0 +1,131 @@
+# Baut fertige Programme für Linux, macOS und Windows und veröffentlicht sie
+# als GitHub-Release, sobald ein Tag wie v0.1.0 gepusht wird.
+#
+# Signatur: Jede Datei bekommt eine Herkunftsbescheinigung (Build-Provenance)
+# über Sigstore, prüfbar mit `gh attestation verify DATEI --repo dmundil/sketchup-rewrite`.
+# Die macOS-App ist ad-hoc signiert. Eine Signatur mit Apple-Developer-ID oder
+# Windows-Zertifikat braucht eigene, kostenpflichtige Zertifikate.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  # Prüft die Builds, wenn sich dieser Workflow ändert; veröffentlicht dann nichts.
+  pull_request:
+    paths: [".github/workflows/release.yml", "packaging/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-x86_64
+          - os: macos-latest
+            name: macos-universal
+          - os: windows-latest
+            name: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Version
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          [[ "$GITHUB_REF_TYPE" == tag ]] || version="0.0.0-dev"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "PKG=skizze-$version-${{ matrix.name }}" >> "$GITHUB_ENV"
+
+      - name: Bauen (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release --locked -p skizze -p skizze-gui
+          mkdir -p "dist/$PKG"
+          cp target/release/skizze target/release/skizze-gui README.md LICENSE "dist/$PKG/"
+          cp -r examples "dist/$PKG/"
+          tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
+
+      - name: Bauen (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          for t in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --locked -p skizze -p skizze-gui --target "$t"
+          done
+          mkdir -p "dist/$PKG"
+          lipo -create -output "dist/$PKG/skizze" \
+            target/aarch64-apple-darwin/release/skizze target/x86_64-apple-darwin/release/skizze
+          app="dist/$PKG/skizze.app"
+          mkdir -p "$app/Contents/MacOS"
+          lipo -create -output "$app/Contents/MacOS/skizze-gui" \
+            target/aarch64-apple-darwin/release/skizze-gui target/x86_64-apple-darwin/release/skizze-gui
+          sed "s/VERSION/$VERSION/g" packaging/macos/Info.plist > "$app/Contents/Info.plist"
+          codesign --force --sign - "dist/$PKG/skizze"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --verbose "$app"
+          cp README.md LICENSE "dist/$PKG/"
+          cp -r examples "dist/$PKG/"
+          (cd dist && ditto -c -k --keepParent "$PKG" "$PKG.zip")
+
+      - name: Bauen (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cargo build --release --locked -p skizze -p skizze-gui
+          mkdir -p "dist/$PKG"
+          cp target/release/skizze.exe target/release/skizze-gui.exe README.md LICENSE "dist/$PKG/"
+          cp -r examples "dist/$PKG/"
+          (cd dist && 7z a -tzip "$PKG.zip" "$PKG" > /dev/null)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Prüfsummen
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Herkunft bescheinigen (Sigstore)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+
+      - name: Release veröffentlichen
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "skizze $GITHUB_REF_NAME" \
+            --notes "Fertige Programme für Linux, macOS (Intel und Apple Silicon) und Windows. Installation und Prüfen der Signatur: siehe README, Abschnitt „Fertige Programme“."

@@ -101,8 +101,7 @@ impl Session {
         };
         let command = words[0];
         if changes_model(command) {
-            self.history.push(self.model.clone());
-            self.future.clear();
+            self.checkpoint();
         }
         let result = self.dispatch(command, &mut args, files);
         if result.is_ok() && args.at < args.words.len() {
@@ -252,22 +251,20 @@ impl Session {
                 self.fit();
                 Ok(None)
             }
-            "undo" => match self.history.pop() {
-                Some(previous) => {
-                    self.future.push(self.model.clone());
-                    self.model = previous;
+            "undo" => {
+                if self.undo() {
                     Ok(None)
+                } else {
+                    Err("nichts rückgängig zu machen".to_string())
                 }
-                None => Err("nichts rückgängig zu machen".to_string()),
-            },
-            "redo" => match self.future.pop() {
-                Some(next) => {
-                    self.history.push(self.model.clone());
-                    self.model = next;
+            }
+            "redo" => {
+                if self.redo() {
                     Ok(None)
+                } else {
+                    Err("nichts wiederherzustellen".to_string())
                 }
-                None => Err("nichts wiederherzustellen".to_string()),
-            },
+            }
             "render" => {
                 let path = a.word()?;
                 let (w, h) = if a.has_more() {
@@ -293,15 +290,43 @@ impl Session {
         }
     }
 
-    fn remember(&mut self, f: Option<FaceId>) {
-        if f.is_some() {
-            self.last_face = f;
+    /// Merkt sich den jetzigen Stand für `undo`. Vor jeder Änderung aufrufen.
+    pub fn checkpoint(&mut self) {
+        self.history.push(self.model.clone());
+        self.future.clear();
+    }
+
+    /// Nimmt die letzte Änderung zurück.
+    pub fn undo(&mut self) -> bool {
+        match self.history.pop() {
+            Some(previous) => {
+                self.future.push(std::mem::replace(&mut self.model, previous));
+                true
+            }
+            None => false,
         }
     }
 
-    fn fit(&mut self) {
+    /// Stellt die zuletzt zurückgenommene Änderung wieder her.
+    pub fn redo(&mut self) -> bool {
+        match self.future.pop() {
+            Some(next) => {
+                self.history.push(std::mem::replace(&mut self.model, next));
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn fit(&mut self) {
         if let Some((lo, hi)) = self.model.bounds() {
             self.camera.zoom_extents(lo, hi);
+        }
+    }
+
+    fn remember(&mut self, f: Option<FaceId>) {
+        if f.is_some() {
+            self.last_face = f;
         }
     }
 

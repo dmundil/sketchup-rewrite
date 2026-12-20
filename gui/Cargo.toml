@@ -1,0 +1,12 @@
+[package]
+name = "skizze-gui"
+description = "Grafische Oberfläche von skizze: Modellieren mit der Maus"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+kernel = { path = "../kernel" }
+eframe = { version = "0.33.3", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }

@@ -90,6 +90,47 @@ impl Neg for Vec3 {
     }
 }
 
+/// Ein Strahl, z. B. vom Auge durch den Mauszeiger.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ray {
+    pub origin: Vec3,
+    /// Einheitsvektor.
+    pub dir: Vec3,
+}
+
+impl Ray {
+    pub fn at(&self, t: f64) -> Vec3 {
+        self.origin + self.dir * t
+    }
+
+    /// Schnitt mit der Ebene durch `point` mit Normale `normal`, nur vor dem Ursprung.
+    pub fn hit_plane(&self, point: Vec3, normal: Vec3) -> Option<f64> {
+        let denom = self.dir.dot(normal);
+        if denom.abs() < 1e-12 {
+            return None;
+        }
+        let t = (point - self.origin).dot(normal) / denom;
+        if t > 1e-9 { Some(t) } else { None }
+    }
+
+    /// Der Punkt auf der Geraden `p + s·dir`, der dem Strahl am nächsten liegt,
+    /// und sein Abstand zum Strahl.
+    pub fn closest_to_line(&self, p: Vec3, dir: Vec3) -> (Vec3, f64) {
+        let d = dir.normalized();
+        let w = self.origin - p;
+        let b = self.dir.dot(d);
+        let denom = 1.0 - b * b;
+        let s = if denom.abs() < 1e-12 {
+            0.0
+        } else {
+            (d.dot(w) - b * self.dir.dot(w)) / denom
+        };
+        let q = p + d * s;
+        let t = (q - self.origin).dot(self.dir).max(0.0);
+        (q, q.distance(self.at(t)))
+    }
+}
+
 /// Aufeinanderfolgende Paare einer geschlossenen Schleife: (0,1), (1,2), …, (n-1,0).
 pub fn ring<T: Copy>(items: &[T]) -> impl Iterator<Item = (T, T)> + '_ {
     let n = items.len();

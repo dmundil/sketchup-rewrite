@@ -1,6 +1,6 @@
 //! Kamera mit Orbit, Schwenken und Zoom, und die Projektion auf den Bildschirm.
 
-use crate::math::Vec3;
+use crate::math::{Ray, Vec3};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Camera {
@@ -81,6 +81,18 @@ impl Camera {
         self.distance = (radius / half.sin()).max(1.0) * 1.05;
     }
 
+    /// Der Sehstrahl durch das Pixel (`x`, `y`): Ursprung im Auge, Richtung normiert.
+    pub fn ray(&self, x: f64, y: f64, width: f64, height: f64) -> Ray {
+        let (forward, right, up) = self.basis();
+        let focal = (height * 0.5) / (self.fov * 0.5).to_radians().tan();
+        let dx = (x - width * 0.5) / focal;
+        let dy = (height * 0.5 - y) / focal;
+        Ray {
+            origin: self.eye(),
+            dir: (forward + right * dx + up * dy).normalized(),
+        }
+    }
+
     /// Projiziert einen Punkt auf ein Bild von `width` × `height` Pixeln.
     /// Punkte hinter der Kamera ergeben `None`.
     pub fn project(&self, p: Vec3, width: f64, height: f64) -> Option<ScreenPoint> {
@@ -117,6 +129,16 @@ mod tests {
         assert!((c.eye().distance(c.target) - c.distance).abs() < 1e-9);
         c.orbit(0.0, 500.0);
         assert_eq!(c.pitch, 89.0);
+    }
+
+    #[test]
+    fn a_ray_through_a_projected_point_hits_it() {
+        let c = Camera::default();
+        let p = Vec3::new(1.0, 2.0, 0.5);
+        let s = c.project(p, 800.0, 600.0).unwrap();
+        let r = c.ray(s.x, s.y, 800.0, 600.0);
+        let (q, gap) = r.closest_to_line(p, Vec3::X);
+        assert!(gap < 1e-9 && q.near(p, 1e-9));
     }
 
     #[test]

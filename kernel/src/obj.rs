@@ -2,6 +2,7 @@
 
 use crate::math::Vec3;
 use crate::model::{Model, VertexId};
+use crate::triangulate::merge_holes;
 
 /// Schreibt alle Flächen und freien Kanten. Flächen mit Löchern werden über
 /// eine Brücke zu einer einzigen Schleife verbunden.
@@ -19,10 +20,7 @@ pub fn export_obj(model: &Model) -> String {
             Some(face) => face,
             None => continue,
         };
-        let mut l = face.outer.clone();
-        for h in &face.holes {
-            l = bridge(model, &l, h);
-        }
+        let l = merge_holes(model, face);
         out.push('f');
         for v in &l {
             out.push_str(&format!(" {}", index[*v]));
@@ -37,30 +35,6 @@ pub fn export_obj(model: &Model) -> String {
         }
     }
     out
-}
-
-/// Verbindet Rand und Loch an ihren nächsten Punkten zu einer Schleife.
-fn bridge(model: &Model, outer: &[VertexId], hole: &[VertexId]) -> Vec<VertexId> {
-    let (mut bi, mut bj, mut best) = (0, 0, f64::MAX);
-    for (i, &o) in outer.iter().enumerate() {
-        for (j, &h) in hole.iter().enumerate() {
-            let d = model.vertices[o].distance(model.vertices[h]);
-            if d < best {
-                (bi, bj, best) = (i, j, d);
-            }
-        }
-    }
-    let mut l: Vec<VertexId> = outer[..=bi].to_vec();
-    for v in &hole[bj..] {
-        l.push(*v);
-    }
-    for v in &hole[..=bj] {
-        l.push(*v);
-    }
-    for v in &outer[bi..] {
-        l.push(*v);
-    }
-    l
 }
 
 /// Liest Punkte (`v`), Flächen (`f`) und Linien (`l`) in ein Modell.
